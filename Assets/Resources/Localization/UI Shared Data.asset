@@ -1,0 +1,168 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b11a58205ec3474ca216360e9fa74a8, type: 3}
+  m_Name: UI Shared Data
+  m_EditorClassIdentifier: Unity.Localization::UnityEngine.Localization.Tables.SharedTableData
+  m_TableCollectionName: UI
+  m_TableCollectionNameGuidString: b95eef5fc52c4a34c8bcc58a7eb6dfa3
+  m_Entries:
+  - m_Id: 5191491584
+    m_Key: play
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42134921216
+    m_Key: settings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 71289528320
+    m_Key: quit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 285594604265472
+    m_Key: quitText
+    m_Metadata:
+      m_Items: []
+  - m_Id: 285652691181568
+    m_Key: yes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 285676238004224
+    m_Key: no
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305496845180928
+    m_Key: setting
+    m_Metadata:
+      m_Items: []
+  - m_Id: 321609876365312
+    m_Key: graphics
+    m_Metadata:
+      m_Items: []
+  - m_Id: 321655934017536
+    m_Key: screen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 321685906513920
+    m_Key: audio
+    m_Metadata:
+      m_Items: []
+  - m_Id: 321717258936320
+    m_Key: input
+    m_Metadata:
+      m_Items: []
+  - m_Id: 327699867361280
+    m_Key: main
+    m_Metadata:
+      m_Items: []
+  - m_Id: 327867513692160
+    m_Key: language
+    m_Metadata:
+      m_Items: []
+  - m_Id: 328111995478016
+    m_Key: resolution
+    m_Metadata:
+      m_Items: []
+  - m_Id: 344361534480384
+    m_Key: fullscreen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401390844239872
+    m_Key: shadowQuality
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401434334978048
+    m_Key: softShadowQuality
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401607144497152
+    m_Key: apply
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401635950977024
+    m_Key: reset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 401667005603840
+    m_Key: cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 402311154229248
+    m_Key: shadows
+    m_Metadata:
+      m_Items: []
+  - m_Id: 406462722465792
+    m_Key: master
+    m_Metadata:
+      m_Items: []
+  - m_Id: 406510105518080
+    m_Key: music
+    m_Metadata:
+      m_Items: []
+  - m_Id: 406542955307008
+    m_Key: sfx
+    m_Metadata:
+      m_Items: []
+  - m_Id: 417347004260352
+    m_Key: moveLeft
+    m_Metadata:
+      m_Items: []
+  - m_Id: 417421373464576
+    m_Key: moveRight
+    m_Metadata:
+      m_Items: []
+  - m_Id: 417452717498368
+    m_Key: moveUp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 417486200627200
+    m_Key: moveDown
+    m_Metadata:
+      m_Items: []
+  - m_Id: 417518748426240
+    m_Key: run
+    m_Metadata:
+      m_Items: []
+  - m_Id: 417558380404736
+    m_Key: crouch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 738772500078592
+    m_Key: maxFps
+    m_Metadata:
+      m_Items: []
+  - m_Id: 755608591523840
+    m_Key: selectLevel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 758556230934528
+    m_Key: level1_Name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 760438085115904
+    m_Key: loading
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1101633277779968
+    m_Key: interaction
+    m_Metadata:
+      m_Items: []
+  m_Metadata:
+    m_Items: []
+  m_KeyGenerator:
+    rid: 6094876821078671595
+  references:
+    version: 2
+    RefIds:
+    - rid: 6094876821078671595
+      type: {class: DistributedUIDGenerator, ns: UnityEngine.Localization.Tables, asm: Unity.Localization}
+      data:
+        m_CustomEpoch: 1767881611661

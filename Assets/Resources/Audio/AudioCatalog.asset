@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 59ee5634bb40a2741abdf22dee744cac, type: 3}
+  m_Name: AudioCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::Ninja.Core.Audio.Catalog.AudioCatalog
+  entries:
+  - id: 100
+    clip: {fileID: 8300000, guid: 56f97d23e760d3b4fa7642ca7b1677cb, type: 3}
+    bus: 1
+    mixerGroup: {fileID: 6814063298008927339, guid: 837397893f5c0bd458c9418f5b7eaa59, type: 2}
+    loop: 1
+  - id: 1
+    clip: {fileID: 8300000, guid: ec903aa4293080d469986f8c735793ed, type: 3}
+    bus: 2
+    mixerGroup: {fileID: 2695181386253938343, guid: 837397893f5c0bd458c9418f5b7eaa59, type: 2}
+    loop: 0
+  - id: 2
+    clip: {fileID: 8300000, guid: 9424dbd2d89ffcc45b7433a24e1db822, type: 3}
+    bus: 2
+    mixerGroup: {fileID: 2695181386253938343, guid: 837397893f5c0bd458c9418f5b7eaa59, type: 2}
+    loop: 0
