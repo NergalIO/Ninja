@@ -5,7 +5,7 @@ using Ninja.Core.UI;
 using Ninja.Utils;
 
 
-namespace Ninja.Menus.Pause
+namespace Ninja.Menus.Gameplay
 {
     public sealed class PauseMenu : BaseMenu
     {

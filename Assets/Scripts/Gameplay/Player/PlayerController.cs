@@ -117,44 +117,6 @@ namespace Ninja.Gameplay.Player
             }
 
             transform.LookAt(mousePosition);
-
-            return;
-            if (!rotateTowardsMouse) return;
-
-            
-            if (screenPosition.x < 0 || screenPosition.y < 0)
-            {
-                return;
-            }
-
-            // Получаем позицию курсора в мировых координатах на плоскости игрока (z игрока).
-            // Важно: nearClipPlane + принудительный z=0 может давать неверные x/y и "перевороты" при движении/перспективной камере.
-            
-
-            // Вычисляем направление от игрока к курсору
-            Vector2 from = _rigidbody != null ? _rigidbody.position : (Vector2)transform.position;
-            Vector2 direction = ((Vector2)mousePosition - from).normalized;
-
-            if (direction.magnitude > 0.1f)
-            {
-                // Вычисляем угол поворота
-                float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
-
-                // Если камера смотрит на плоскость XY "с обратной стороны" (cam.forward направлен против +Z),
-                // то визуально поворот получается зеркальным. Компенсируем инверсией угла.
-                if (Vector3.Dot(mainCamera.transform.forward, Vector3.forward) < 0f)
-                {
-                    angle = -angle;
-                }
-
-                // Плавный поворот
-                Quaternion targetRotation = Quaternion.AngleAxis(angle, Vector3.forward);
-                transform.rotation = Quaternion.Slerp(
-                    transform.rotation,
-                    targetRotation,
-                    rotationSpeed * Time.deltaTime
-                );
-            }
         }
 
         private static bool TryGetMouseWorldPositionOnPlane(Camera camera, Vector2 screenPosition, float planeZ, out Vector3 world)

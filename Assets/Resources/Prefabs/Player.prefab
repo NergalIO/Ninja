@@ -10,7 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4629246182097065160}
   - component: {fileID: 4625694746533897638}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: InteractionController
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -73,7 +73,7 @@ GameObject:
   - component: {fileID: 1558313467906853936}
   - component: {fileID: 2468720726524027077}
   - component: {fileID: 6215305947272187680}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Player
   m_TagString: Player
   m_Icon: {fileID: 0}
@@ -316,7 +316,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3617943182020714962}
   - component: {fileID: 6033895894222055564}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: NoiseController
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -371,7 +371,7 @@ GameObject:
   - component: {fileID: 334854211485513783}
   - component: {fileID: 2487835627718983175}
   - component: {fileID: 1364910136208158111}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: AudioController
   m_TagString: Untagged
   m_Icon: {fileID: 0}

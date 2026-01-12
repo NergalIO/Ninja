@@ -159,6 +159,22 @@ MonoBehaviour:
     m_Key: resume
     m_Metadata:
       m_Items: []
+  - m_Id: 1494614468059136
+    m_Key: win
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1494665625985024
+    m_Key: lose
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1495232343564288
+    m_Key: playAgain
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1495282687795200
+    m_Key: backToMenu
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

@@ -4849,8 +4849,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 92a05ea534a9b3841941e4a34e25b1ea, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ninja.Gameplay.VFX.SoundWave2D
-  raysCount: 362
-  speed: 19
+  raysCount: 128
+  speed: 15
   lifetime: 1.2
   intensityOverLife:
     serializedVersion: 2
@@ -4883,8 +4883,14 @@ MonoBehaviour:
   skin: 0.02
   maxSubstepsPerFrame: 4
   minCast: 0.001
+  enemyMask:
+    serializedVersion: 2
+    m_Bits: 1024
+  includeTriggerEnemies: 0
+  stopOnEnemyHit: 1
+  notifyEnemyOnlyOncePerRay: 1
   halveRemainingLifeOnHit: 1
-  width: 0.1
+  width: 0.15
   color: {r: 1, g: 1, b: 1, a: 1}
   forceRendererSetup: 0
   sortingLayerName: Default

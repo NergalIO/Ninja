@@ -143,7 +143,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 758556230934528
-    m_Localized: First Level
+    m_Localized: Test Level
     m_Metadata:
       m_Items: []
   - m_Id: 760438085115904
@@ -160,6 +160,22 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1126902474596352
     m_Localized: Resume
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1494614468059136
+    m_Localized: Win!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1494665625985024
+    m_Localized: Lose!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1495232343564288
+    m_Localized: Again
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1495282687795200
+    m_Localized: To menu
     m_Metadata:
       m_Items: []
   references:
