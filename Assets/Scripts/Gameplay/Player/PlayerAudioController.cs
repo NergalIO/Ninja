@@ -18,6 +18,7 @@ namespace Ninja.Gameplay.Player
         [SerializeField] private float maxStepInterval = 0.6f; // Максимальный интервал между шагами (при минимальной скорости)
         [SerializeField] private float minVolume = 0.3f; // Минимальная громкость
         [SerializeField] private float maxVolume = 1f; // Максимальная громкость
+        [SerializeField] private float soundWaveMultiplier = 0.1f;
 
         [Header("Speed Ranges")]
         [SerializeField] private float minSpeed = 0f; // Минимальная скорость для расчета (обычно 0)
@@ -26,6 +27,7 @@ namespace Ninja.Gameplay.Player
 
         [Header("References")]
         [SerializeField] private PlayerController playerController;
+        [SerializeField] private PlayerNoiseController noiseController;
 
         [Header("Logging Settings")]
         [SerializeField] private bool enableLogging = false;
@@ -52,10 +54,8 @@ namespace Ninja.Gameplay.Player
             // Определяем максимальную скорость
             if (autoDetectMaxSpeed)
             {
-                // Используем runSpeed как максимальную скорость (самая быстрая)
-                // Получаем через рефлексию или просто используем значение по умолчанию
-                // Для простоты используем manualMaxSpeed как fallback, но в идеале нужно получить runSpeed
-                _effectiveMaxSpeed = manualMaxSpeed;
+                // PlayerController exposes MaxSpeed (run speed) after refactor.
+                _effectiveMaxSpeed = playerController != null ? playerController.MaxSpeed : manualMaxSpeed;
             }
             else
             {
@@ -119,7 +119,7 @@ namespace Ninja.Gameplay.Player
             // Воспроизводим звук шага
             // AudioFacade автоматически выберет случайный клип из доступных для Sfx_Footstep
             AudioFacade.Play(AudioId.Sfx_Footstep, AudioPlayMode.OneShot, volume);
-            _soundWaveEmitter?.Ping(volume);
+            _soundWaveEmitter?.Ping(noiseController.NormalizedNoiseLevel * soundWaveMultiplier);
 
             if (enableLogging)
             {

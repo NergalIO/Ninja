@@ -12,7 +12,7 @@ GameObject:
   - component: {fileID: 837150645537004297}
   - component: {fileID: 6056321141513728786}
   - component: {fileID: 8590981338129867135}
-  - component: {fileID: 2736208708435002716}
+  - component: {fileID: 87313170939844337}
   m_Layer: 10
   m_Name: AwarenessUI
   m_TagString: Untagged
@@ -104,7 +104,7 @@ MonoBehaviour:
   m_BlockingMask:
     serializedVersion: 2
     m_Bits: 4294967295
---- !u!114 &2736208708435002716
+--- !u!114 &87313170939844337
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -113,9 +113,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 2820520503274622340}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 222aab3776589bd44b81e90bcecd3e04, type: 3}
+  m_Script: {fileID: 11500000, guid: fd0c5e82a861c87429afac5e104971f6, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Ninja.Gameplay.Enemy.UI.EnemyAwarenessIndicator
+  m_EditorClassIdentifier: Assembly-CSharp::Ninja.Gameplay.HUD.EnemyAwarenessIndicator
   brain: {fileID: 3176539213258350412}
   anchor: {fileID: 3574602246747488376}
   worldCamera: {fileID: 0}
@@ -131,7 +131,7 @@ MonoBehaviour:
   smoothSpeed: 12
   useOutline: 0
   outlineColor: {r: 0, g: 0, b: 0, a: 0.85}
-  outlineDistance: {x: 0, y: 0}
+  outlineDistance: {x: 2, y: -2}
 --- !u!1 &3542027972579963726
 GameObject:
   m_ObjectHideFlags: 0
@@ -335,6 +335,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ninja.Gameplay.Enemy.EnemyNavAgent2D
   arriveDistance: 0.2
+  enableFootsteps: 1
+  footstepAudioId: 300
+  minSpeedToPlay: 0.1
+  minStepInterval: 0.2
+  maxStepInterval: 0.6
+  minVolume: 0.3
+  maxVolume: 0.7
 --- !u!114 &3176539213258350412
 MonoBehaviour:
   m_ObjectHideFlags: 0

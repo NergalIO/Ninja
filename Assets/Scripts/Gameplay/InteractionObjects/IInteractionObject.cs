@@ -1,6 +1,6 @@
 using Ninja.Gameplay.Player;
 
-namespace Ninja.Gameplay.InteractionObject
+namespace Ninja.Gameplay.InteractionObjects
 {
     /// <summary>
     /// Интерфейс для объектов, с которыми может взаимодействовать игрок.

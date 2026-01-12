@@ -4802,8 +4802,8 @@ ParticleSystemRenderer:
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
   m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 159208671
-  m_SortingLayer: 3
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
   m_SortingOrder: 2
   m_MaskInteraction: 0
   m_RenderMode: 0
@@ -4894,5 +4894,5 @@ MonoBehaviour:
   color: {r: 1, g: 1, b: 1, a: 1}
   forceRendererSetup: 0
   sortingLayerName: Default
-  sortingOrder: 50
+  sortingOrder: 1
   particleMaterialOverride: {fileID: 0}

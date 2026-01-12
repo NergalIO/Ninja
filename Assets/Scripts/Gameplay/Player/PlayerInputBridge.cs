@@ -18,8 +18,7 @@ namespace Ninja.Gameplay.Player
         private Vector2 _lookInput;
         private bool _isRunning;
         private bool _isCrouching;
-        private bool _isInteracting;
-        private bool _wasInteracting;
+        private bool _interactPressedThisFrame;
 
         private SubscriptionToken? _moveToken;
         private SubscriptionToken? _lookToken;
@@ -32,7 +31,8 @@ namespace Ninja.Gameplay.Player
         public Vector2 LookInput => _lookInput;
         public bool IsRunning => _isRunning;
         public bool IsCrouching => _isCrouching;
-        public bool IsInteracting => _isInteracting;
+        /// <summary>True только один кадр, когда пришёл InteractInputChanged(performed=true).</summary>
+        public bool IsInteracting => _interactPressedThisFrame;
 
         private void OnEnable()
         {
@@ -42,6 +42,13 @@ namespace Ninja.Gameplay.Player
         private void OnDisable()
         {
             UnsubscribeFromEvents();
+            _interactPressedThisFrame = false;
+        }
+
+        private void LateUpdate()
+        {
+            // Сбрасываем "pulse" после того, как другие компоненты прочитали ввод в Update().
+            _interactPressedThisFrame = false;
         }
 
         private void SubscribeToEvents()
@@ -127,9 +134,10 @@ namespace Ninja.Gameplay.Player
 
         private void OnInteractInputChanged(InteractInputChanged evt)
         {
-            // Отслеживаем момент нажатия (переход с false на true)
-            _isInteracting = evt.IsPressed && !_wasInteracting;
-            _wasInteracting = evt.IsPressed;
+            // InputEventPublisher присылает InteractInputChanged(context.performed) (обычно только true на нажатии).
+            // Поэтому делаем "pressed this frame" pulse без зависимости от события отпускания.
+            if (evt.IsPressed)
+                _interactPressedThisFrame = true;
         }
 
         private void OnCrouchInputChanged(CrouchInputChanged evt)

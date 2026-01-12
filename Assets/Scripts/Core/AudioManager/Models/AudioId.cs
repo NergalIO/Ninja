@@ -12,17 +12,14 @@ namespace Ninja.Core.Audio.Models
 
         // Music
         Music_Menu = 100,
-
-        // Ambience
-        Ambience_Room = 200,
-        Ambience_Stealth = 201,
-        Ambience_Alarm = 202,
+        Music_Stealth = 101,
+        Music_Chasing = 102,
 
         // SFX
         Sfx_Footstep = 300,
         Sfx_GuardAlert = 301,
-        Sfx_UnlockDoor = 302,
-        Sfx_Thunder = 303,
-        Sfx_Rain = 304,
+        Sfx_DoorOpen = 302,
+        Sfx_DoorClose = 303,
+        Sfx_LockerInteraction = 304,
     }
 }

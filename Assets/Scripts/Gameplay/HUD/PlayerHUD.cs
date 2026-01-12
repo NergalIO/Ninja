@@ -26,12 +26,30 @@ namespace Ninja.Gameplay.HUD
         [Header("References")]
         [SerializeField] private GameObject player;
         [SerializeField] private PlayerNoiseController noiseController;
-        
+
+        private Canvas _canvas;
         private float _noiseAlpha;
 
         private void Awake()
         {
             ResolveReferences();
+
+            _canvas = GetComponentInChildren<Canvas>(true);
+            if (_canvas != null)
+            {
+                _canvas.renderMode = RenderMode.ScreenSpaceCamera;
+                _canvas.worldCamera = Camera.main;
+            }
+
+            if (player == null)
+            {
+                player = GameObject.FindGameObjectWithTag("Player");
+            }
+            
+            if (noiseController == null && player != null)
+            {
+                noiseController = player.GetComponent<PlayerNoiseController>();
+            }
 
             // Устанавливаем начальные значения
             if (noiseIndicator != null)

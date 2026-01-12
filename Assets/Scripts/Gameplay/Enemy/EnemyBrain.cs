@@ -2,6 +2,8 @@ using UnityEngine;
 using Ninja.Gameplay.Enemy.States;
 using Ninja.Gameplay.VFX;
 using Ninja.Gameplay.Utils;
+using Ninja.Core.Audio;
+using Ninja.Core.Audio.Models;
 
 namespace Ninja.Gameplay.Enemy
 {
@@ -140,6 +142,8 @@ namespace Ninja.Gameplay.Enemy
             // Global threshold transitions
             if (_detection != null && _detection.IsChase(_ctx.Detection01) && _currentId != BrainState.Chase)
             {
+                AudioSpatialSettings spatialSettings = new(is3D: true, position: transform.position);
+                AudioFacade.Play(AudioId.Sfx_GuardAlert, spatial: spatialSettings);
                 SwitchTo(BrainState.Chase);
             }
             else if (_detection != null && _detection.IsAlert(_ctx.Detection01) && (_currentId == BrainState.Patrol || _currentId == BrainState.LookAround))

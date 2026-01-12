@@ -1,7 +1,7 @@
 using UnityEngine;
-using UnityEngine.InputSystem;
 using Ninja.Utils;
 using Ninja.Lighting;
+using Ninja.Gameplay.Player.Models;
 
 namespace Ninja.Gameplay.Player
 {
@@ -27,19 +27,22 @@ namespace Ninja.Gameplay.Player
 
         private Rigidbody2D _rigidbody;
         private PlayerInputBridge _inputBridge;
-        private Vector2 _currentVelocity;
-        private bool _isCrouching;
-        private bool _isRunning;
+        private PlayerMovementMotor2D _motor;
+        private PlayerAimController2D _aim;
 
-        public bool IsCrouching => _isCrouching;
-        public bool IsRunning => _isRunning;
-        public Vector2 Velocity => _rigidbody != null ? _rigidbody.linearVelocity : Vector2.zero;
+        // Backward-compatible API used by HUD/Noise/Audio/etc.
+        public bool IsCrouching => _motor != null && _motor.IsCrouching;
+        public bool IsRunning => _motor != null && _motor.IsRunning;
+        public Vector2 Velocity => _motor != null ? _motor.Velocity : (_rigidbody != null ? _rigidbody.linearVelocity : Vector2.zero);
+        public float MaxSpeed => runSpeed;
 
         public bool IsInShadow => ShadowRuntimeAPI.IsInShadow(transform.position);
         private void Awake()
         {
             _rigidbody = GetComponent<Rigidbody2D>();
             _inputBridge = GetComponent<PlayerInputBridge>();
+            _motor = GetComponent<PlayerMovementMotor2D>();
+            _aim = GetComponent<PlayerAimController2D>();
 
             if (_rigidbody == null)
             {
@@ -47,111 +50,46 @@ namespace Ninja.Gameplay.Player
                 return;
             }
 
-            // Настройка Rigidbody2D для топдаун движения
-            _rigidbody.gravityScale = 0f;
-            _rigidbody.linearDamping = 0f;
-            _rigidbody.freezeRotation = true;
-
             if (_inputBridge == null)
             {
                 GameLogger.Warning(this.name, "PlayerInputBridge not found. Adding component.", enableLogging);
                 _inputBridge = gameObject.AddComponent<PlayerInputBridge>();
             }
-        }
-        
-        private void FixedUpdate()
-        {
-            HandleMovement();
-            HandleRotation();
-        }
 
-        private void HandleMovement()
-        {
-            if (_inputBridge == null || _rigidbody == null) return;
+            // Ensure SOLID components exist
+            if (_motor == null) _motor = gameObject.AddComponent<PlayerMovementMotor2D>();
+            if (_aim == null) _aim = gameObject.AddComponent<PlayerAimController2D>();
 
-            Vector2 moveInput = _inputBridge.MoveInput;
-            bool isRunningInput = _inputBridge.IsRunning;
-            bool isCrouchingInput = _inputBridge.IsCrouching;
-
-            _isRunning = isRunningInput && !_isCrouching;
-            _isCrouching = isCrouchingInput;
-
-            float currentSpeed = _isCrouching ? crouchSpeed : (_isRunning ? runSpeed : moveSpeed);
-
-            // Вычисляем целевую скорость
-            Vector2 targetVelocity = moveInput.normalized * currentSpeed;
-
-            // Плавное ускорение и замедление
-            if (moveInput.magnitude > 0.1f)
-            {
-                _currentVelocity = Vector2.MoveTowards(
-                    _currentVelocity,
-                    targetVelocity,
-                    acceleration * Time.fixedDeltaTime
-                );
-            }
-            else
-            {
-                _currentVelocity = Vector2.MoveTowards(
-                    _currentVelocity,
-                    Vector2.zero,
-                    deceleration * Time.fixedDeltaTime
-                );
-            }
-
-            // Применяем скорость к Rigidbody2D
-            _rigidbody.linearVelocity = _currentVelocity;
+            ApplySettingsToComponents();
         }
 
-        private void HandleRotation()
+        private void OnValidate()
         {
-            Camera mainCamera = Camera.main;
-            if (mainCamera == null) return;
-
-            // Получаем позицию курсора через новый Input System
-            Vector2 screenPosition = GetMouseScreenPosition();
-
-            if (!TryGetMouseWorldPositionOnPlane(mainCamera, screenPosition, transform.position.z, out Vector3 mousePosition))
-            {
-                return;
-            }
-
-            transform.LookAt(mousePosition);
+            // Keep settings in sync in editor.
+            if (Application.isPlaying) return;
+            ApplySettingsToComponents();
         }
 
-        private static bool TryGetMouseWorldPositionOnPlane(Camera camera, Vector2 screenPosition, float planeZ, out Vector3 world)
+        private void ApplySettingsToComponents()
         {
-            // Для perspective камеры ScreenToWorldPoint требует корректную depth, которая зависит от ориентации камеры.
-            // Самый надёжный вариант: пустить луч через screenPosition и пересечь его с плоскостью z = planeZ.
-            Ray ray = camera.ScreenPointToRay(screenPosition);
-            Plane plane = new Plane(Vector3.forward, new Vector3(0f, 0f, planeZ));
-            if (plane.Raycast(ray, out float enter))
+            if (_motor != null)
             {
-                world = ray.GetPoint(enter);
-                world.z = planeZ;
-                return true;
+                _motor.Configure(new PlayerMovementSettings(
+                    walkSpeed: moveSpeed,
+                    runSpeed: runSpeed,
+                    crouchSpeed: crouchSpeed,
+                    acceleration: acceleration,
+                    deceleration: deceleration
+                ));
             }
 
-            world = default;
-            return false;
-        }
-
-        private Vector2 GetMouseScreenPosition()
-        {
-            // Используем новый Input System
-            if (Mouse.current != null)
+            if (_aim != null)
             {
-                return Mouse.current.position.ReadValue();
+                _aim.Configure(new PlayerAimSettings(
+                    rotateTowardsPointer: rotateTowardsMouse,
+                    rotationSpeed: rotationSpeed
+                ));
             }
-
-            // Fallback на Pointer для touch/pen устройств
-            if (Pointer.current != null)
-            {
-                return Pointer.current.position.ReadValue();
-            }
-
-            // Если ничего не доступно, возвращаем центр экрана
-            return new Vector2(Screen.width / 2f, Screen.height / 2f);
         }
     }
 }

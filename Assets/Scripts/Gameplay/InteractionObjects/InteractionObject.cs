@@ -1,9 +1,9 @@
 using UnityEngine;
-using UnityEngine.Localization;
 using Ninja.Gameplay.Player;
-using Ninja.Utils;
+using TMPro;
+using UnityEngine.UI;
 
-namespace Ninja.Gameplay.InteractionObject
+namespace Ninja.Gameplay.InteractionObjects
 {
     /// <summary>
     /// Базовый класс для объектов взаимодействия.
@@ -14,20 +14,16 @@ namespace Ninja.Gameplay.InteractionObject
     {
         [Header("Interaction Settings")]
         [SerializeField] protected bool isInteractable = true;
-        [SerializeField] protected LocalizedString interactionPrompt = new() { TableReference = "UI", TableEntryReference = "interaction" };
-
-        [Header("Outline Settings")]
-        [SerializeField] protected bool showOutline = true;
-        [SerializeField] protected Color outlineColor = Color.yellow;
-        [SerializeField] protected float outlineWidth = 0.1f;
-        [SerializeField] protected int outlineSortingOrder = -1;
 
         [Header("Logging Settings")]
         [SerializeField] protected bool enableLogging = false;
 
-        private SpriteRenderer _spriteRenderer;
-        private SpriteRenderer _outlineRenderer;
         private bool _isFocused;
+
+        [Header("Optional Components")]
+        [SerializeField] protected InteractionOutline2D outline;
+        [SerializeField] protected InteractionPromptProvider promptProvider;
+        [SerializeField] protected TMP_Text prompt;
 
         /// <summary>
         /// Вызывается, когда игрок взаимодействует с объектом.
@@ -51,14 +47,18 @@ namespace Ninja.Gameplay.InteractionObject
         /// <returns>Текст подсказки</returns>
         public virtual string GetInteractionPrompt()
         {
-            if (interactionPrompt.IsEmpty)
-            {
-                return "Взаимодействовать";
-            }
-
-            return interactionPrompt.GetLocalizedString();
+            if (promptProvider == null)
+                promptProvider = GetComponent<InteractionPromptProvider>();
+            return promptProvider != null ? promptProvider.GetPrompt() : "Взаимодействовать";
         }
 
+        public virtual void UpdateTextPrompt()
+        {
+            if (promptProvider == null || prompt == null)
+                return;
+            prompt.text = GetInteractionPrompt();
+        }
+        
         /// <summary>
         /// Устанавливает возможность взаимодействия с объектом.
         /// </summary>
@@ -76,10 +76,11 @@ namespace Ninja.Gameplay.InteractionObject
             if (_isFocused) return;
             _isFocused = true;
 
-            if (showOutline)
-            {
-                ShowOutline();
-            }
+            if (outline != null)
+                outline.SetHighlighted(true);
+            
+            if (prompt != null)
+                prompt.enabled = true;
         }
 
         /// <summary>
@@ -90,63 +91,34 @@ namespace Ninja.Gameplay.InteractionObject
             if (!_isFocused) return;
             _isFocused = false;
 
-            if (showOutline)
-            {
-                HideOutline();
-            }
+            if (outline != null)
+                outline.SetHighlighted(false);
+            
+            if (prompt != null)
+                prompt.enabled = false;
         }
 
         protected virtual void Awake()
         {
-            _spriteRenderer = GetComponent<SpriteRenderer>();
+            // Compose optional visuals/providers without forcing every interaction object to have them.
+            if (promptProvider == null)
+                promptProvider = GetComponent<InteractionPromptProvider>();
+
+            if (outline == null)
+                outline = GetComponent<InteractionOutline2D>();
             
-            if (_spriteRenderer != null && showOutline)
+            if (prompt != null && promptProvider != null)
             {
-                CreateOutlineRenderer();
+                promptProvider.onPromptUpdate += UpdateTextPrompt;
+                UpdateTextPrompt();
+                prompt.enabled = false;
             }
         }
 
         protected virtual void OnDestroy()
         {
-            if (_outlineRenderer != null && _outlineRenderer.gameObject != null)
-            {
-                Destroy(_outlineRenderer.gameObject);
-            }
-        }
-
-        private void CreateOutlineRenderer()
-        {
-            if (_spriteRenderer == null || _spriteRenderer.sprite == null) return;
-
-            // Создаем дочерний объект для обводки
-            GameObject outlineObject = new GameObject("Outline");
-            outlineObject.transform.SetParent(transform);
-            outlineObject.transform.localPosition = Vector3.zero;
-            outlineObject.transform.localRotation = Quaternion.identity;
-            outlineObject.transform.localScale = Vector3.one * (1f + outlineWidth);
-
-            _outlineRenderer = outlineObject.AddComponent<SpriteRenderer>();
-            _outlineRenderer.sprite = _spriteRenderer.sprite;
-            _outlineRenderer.color = outlineColor;
-            _outlineRenderer.sortingLayerName = _spriteRenderer.sortingLayerName;
-            _outlineRenderer.sortingOrder = _spriteRenderer.sortingOrder + outlineSortingOrder;
-            _outlineRenderer.enabled = false;
-        }
-
-        private void ShowOutline()
-        {
-            if (_outlineRenderer != null)
-            {
-                _outlineRenderer.enabled = true;
-            }
-        }
-
-        private void HideOutline()
-        {
-            if (_outlineRenderer != null)
-            {
-                _outlineRenderer.enabled = false;
-            }
+            if (promptProvider != null)
+                promptProvider.onPromptUpdate -= UpdateTextPrompt;
         }
     }
 }
