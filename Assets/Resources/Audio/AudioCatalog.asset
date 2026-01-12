@@ -28,3 +28,23 @@ MonoBehaviour:
     bus: 2
     mixerGroup: {fileID: 2695181386253938343, guid: 837397893f5c0bd458c9418f5b7eaa59, type: 2}
     loop: 0
+  - id: 300
+    clip: {fileID: 8300000, guid: 7d0fb8489ef02f043aa702046d43a668, type: 3}
+    bus: 2
+    mixerGroup: {fileID: -6396095109487713281, guid: 837397893f5c0bd458c9418f5b7eaa59, type: 2}
+    loop: 0
+  - id: 300
+    clip: {fileID: 8300000, guid: 75bfffa01a969b54683df55f08b7c71e, type: 3}
+    bus: 2
+    mixerGroup: {fileID: -6396095109487713281, guid: 837397893f5c0bd458c9418f5b7eaa59, type: 2}
+    loop: 0
+  - id: 300
+    clip: {fileID: 8300000, guid: 62b7ead1372ffdc429265018fbe1c0ca, type: 3}
+    bus: 2
+    mixerGroup: {fileID: -6396095109487713281, guid: 837397893f5c0bd458c9418f5b7eaa59, type: 2}
+    loop: 0
+  - id: 300
+    clip: {fileID: 8300000, guid: 6daa12f78076090448cdb79058839c3f, type: 3}
+    bus: 2
+    mixerGroup: {fileID: -6396095109487713281, guid: 837397893f5c0bd458c9418f5b7eaa59, type: 2}
+    loop: 0

@@ -65,10 +65,13 @@ namespace Ninja.Core.Scenes
 
         private void OnLoadRequested(SceneLoadRequested evt)
         {
+            GameLogger.Log(this.name, $"Load request received: TargetScene={evt.Request?.TargetSceneName}, IsLoading={_isLoading}", enableLogging);
+
             if (_isLoading)
             {
-                GameLogger.Warning(this.name, $"Load request ignored: loading already in progress (RequestId: {evt.Request.RequestId})", enableLogging);
-                return;
+                GameLogger.Warning(this.name, $"Load request ignored: loading already in progress. Stopping current loading and starting new one. (RequestId: {evt.Request.RequestId})", enableLogging);
+                // Останавливаем текущую загрузку и начинаем новую
+                StopLoading();
             }
 
             if (evt.Request == null)
@@ -88,12 +91,15 @@ namespace Ninja.Core.Scenes
 
         private void StartLoading(SceneLoadRequest request)
         {
+            GameLogger.Log(this.name, $"Starting loading: TargetScene={request.TargetSceneName}, RequestId={request.RequestId}", enableLogging);
+            
             _isLoading = true;
             _currentRequestId = request.RequestId;
 
             if (_loadingCoroutine != null)
             {
                 StopCoroutine(_loadingCoroutine);
+                _loadingCoroutine = null;
             }
 
             _context = new LoaderContext();
@@ -103,6 +109,8 @@ namespace Ninja.Core.Scenes
             var steps = BuildLoadingSteps(request);
             _pipeline = new LoaderPipeline(steps, _context, enableLogging, request.RequestId);
             _loadingCoroutine = StartCoroutine(ExecutePipeline(request));
+            
+            GameLogger.Log(this.name, $"Loading coroutine started for scene: {request.TargetSceneName}", enableLogging);
         }
 
         private void StopLoading()

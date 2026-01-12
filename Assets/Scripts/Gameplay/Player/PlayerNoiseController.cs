@@ -1,5 +1,6 @@
 using UnityEngine;
 using Ninja.Utils;
+using Ninja.Gameplay.VFX;
 
 namespace Ninja.Gameplay.Player
 {
@@ -17,7 +18,7 @@ namespace Ninja.Gameplay.Player
         [SerializeField] private float maxNoiseLevel = 1f;
 
         [Header("Noise Decay")]
-        [SerializeField] private float noiseDecayRate = 2f;
+        [SerializeField] private float noiseDecayRate = 1f;
         [SerializeField] private float noiseDecayDelay = 0.5f;
 
         [Header("References")]
@@ -141,6 +142,7 @@ namespace Ninja.Gameplay.Player
         /// <param name="amount">Величина добавляемого шума</param>
         public void AddNoise(float amount)
         {
+            float before = _currentNoiseLevel;
             _currentNoiseLevel = Mathf.Clamp(_currentNoiseLevel + amount, 0f, maxNoiseLevel);
             _targetNoiseLevel = _currentNoiseLevel;
         }
@@ -151,6 +153,7 @@ namespace Ninja.Gameplay.Player
         /// <param name="noiseLevel">Уровень шума</param>
         public void SetNoiseLevel(float noiseLevel)
         {
+            float before = _currentNoiseLevel;
             _currentNoiseLevel = Mathf.Clamp(noiseLevel, 0f, maxNoiseLevel);
             _targetNoiseLevel = _currentNoiseLevel;
         }

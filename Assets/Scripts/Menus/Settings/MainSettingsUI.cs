@@ -16,6 +16,30 @@ namespace Ninja.Menus.Settings
     /// </summary>
     public class MainSettingsUI : MonoBehaviour, IUiUpdateGuardTarget, ISettingCategory
     {
+        #region Constants
+        private const string CATEGORY_ID = "Main";
+        
+        // Индексы для FullScreenMode
+        private const int FULLSCREEN_MODE_WINDOWED_INDEX = 0;
+        private const int FULLSCREEN_MODE_EXCLUSIVE_FULLSCREEN_INDEX = 1;
+        private const int FULLSCREEN_MODE_FULLSCREEN_WINDOW_INDEX = 2;
+        private const int FULLSCREEN_MODE_MAXIMIZED_WINDOW_INDEX = 3;
+        private const int FULLSCREEN_MODE_COUNT = 4;
+        
+        // Индексы для VSync
+        private const int VSYNC_OFF_INDEX = 0;
+        private const int VSYNC_ON_INDEX = 1;
+        
+        // Значения FPS
+        private const int FPS_UNLIMITED = 0;
+        private const int FPS_15 = 15;
+        private const int FPS_30 = 30;
+        private const int FPS_60 = 60;
+        private const int FPS_75 = 75;
+        private const int FPS_120 = 120;
+        private const int FPS_144 = 144;
+        #endregion
+
         #region Serialized Fields
         [Header("UI Controls")]
         [SerializeField] private HorizontalSelector languageSelector;
@@ -191,29 +215,20 @@ namespace Ninja.Menus.Settings
             if (fullscreenSelector == null)
                 return;
 
-            // Создаём элементы для режимов полноэкранности
             var items = new[]
             {
-                ("Windowed", "0"),
-                ("Fullscreen", "1"),
-                ("Fullscreen Window", "2"),
-                ("Maximized Window", "3")
+                ("Windowed", FULLSCREEN_MODE_WINDOWED_INDEX.ToString()),
+                ("Exclusive FullScreen", FULLSCREEN_MODE_EXCLUSIVE_FULLSCREEN_INDEX.ToString()),
+                ("FullScreen Window", FULLSCREEN_MODE_FULLSCREEN_WINDOW_INDEX.ToString()),
+                ("Maximized Window", FULLSCREEN_MODE_MAXIMIZED_WINDOW_INDEX.ToString())
             };
 
-            int currentIndex = (int)screen.FullscreenMode;
+            int currentIndex = FullScreenModeToIndex(screen.FullscreenMode);
             
-            // Проверяем, что индекс в допустимых пределах
+            // Если индекс невалидный, используем текущий режим экрана
             if (currentIndex < 0 || currentIndex >= items.Length)
             {
-                // Если индекс невалидный, используем текущий режим экрана
-                currentIndex = Screen.fullScreenMode switch
-                {
-                    FullScreenMode.Windowed => 0,
-                    FullScreenMode.ExclusiveFullScreen => 1,
-                    FullScreenMode.FullScreenWindow => 2,
-                    FullScreenMode.MaximizedWindow => 3,
-                    _ => 0
-                };
+                currentIndex = FullScreenModeToIndex(Screen.fullScreenMode);
             }
 
             HorizontalSelectorBinder.Bind(
@@ -230,11 +245,11 @@ namespace Ninja.Menus.Settings
 
             var items = new[]
             {
-                ("Off", "0"),
-                ("On", "1")
+                ("Off", VSYNC_OFF_INDEX.ToString()),
+                ("On", VSYNC_ON_INDEX.ToString())
             };
 
-            int currentIndex = screen.VSyncEnabled ? 1 : 0;
+            int currentIndex = screen.VSyncEnabled ? VSYNC_ON_INDEX : VSYNC_OFF_INDEX;
             HorizontalSelectorBinder.Bind(
                 vsyncSelector,
                 items,
@@ -249,43 +264,79 @@ namespace Ninja.Menus.Settings
 
             var items = new (string displayName, string payload)[]
             {
-                ("15", "15"),
-                ("30", "30"),
-                ("60", "60"),
-                ("75", "75"),
-                ("120", "120"),
-                ("144", "144"),
-                ("Unlimited", "0")
+                ("15", FPS_15.ToString()),
+                ("30", FPS_30.ToString()),
+                ("60", FPS_60.ToString()),
+                ("75", FPS_75.ToString()),
+                ("120", FPS_120.ToString()),
+                ("144", FPS_144.ToString()),
+                ("Unlimited", FPS_UNLIMITED.ToString())
             };
 
-            int targetFps = screen.TargetFramerate;
-            int currentIndex = 0;
-
-            // Находим индекс по значению TargetFramerate
-            for (int i = 0; i < items.Length; i++)
-            {
-                if (int.TryParse(items[i].payload, out int fpsValue) && fpsValue == targetFps)
-                {
-                    currentIndex = i;
-                    break;
-                }
-            }
-
-            // Если значение не найдено (например, нестандартное), используем Unlimited (0)
-            if (targetFps != 0 && currentIndex == 0)
-            {
-                // Проверяем, что это действительно не 15
-                if (int.TryParse(items[0].payload, out int firstFps) && firstFps != targetFps)
-                {
-                    currentIndex = items.Length - 1; // Unlimited
-                }
-            }
+            int currentIndex = FindFpsIndex(screen.TargetFramerate, items);
 
             HorizontalSelectorBinder.Bind(
                 fpsSelector,
                 items,
                 currentIndex,
                 OnFpsChangedInternal);
+        }
+        #endregion
+
+        #region Conversion Methods
+        /// <summary>
+        /// Конвертирует FullScreenMode в индекс для UI.
+        /// </summary>
+        private static int FullScreenModeToIndex(FullScreenMode mode)
+        {
+            return mode switch
+            {
+                FullScreenMode.Windowed => FULLSCREEN_MODE_WINDOWED_INDEX,
+                FullScreenMode.ExclusiveFullScreen => FULLSCREEN_MODE_EXCLUSIVE_FULLSCREEN_INDEX,
+                FullScreenMode.FullScreenWindow => FULLSCREEN_MODE_FULLSCREEN_WINDOW_INDEX,
+                FullScreenMode.MaximizedWindow => FULLSCREEN_MODE_MAXIMIZED_WINDOW_INDEX,
+                _ => FULLSCREEN_MODE_WINDOWED_INDEX // По умолчанию Windowed
+            };
+        }
+
+        /// <summary>
+        /// Конвертирует индекс UI в FullScreenMode.
+        /// </summary>
+        private static FullScreenMode IndexToFullScreenMode(int index)
+        {
+            return index switch
+            {
+                FULLSCREEN_MODE_WINDOWED_INDEX => FullScreenMode.Windowed,
+                FULLSCREEN_MODE_EXCLUSIVE_FULLSCREEN_INDEX => FullScreenMode.ExclusiveFullScreen,
+                FULLSCREEN_MODE_FULLSCREEN_WINDOW_INDEX => FullScreenMode.FullScreenWindow,
+                FULLSCREEN_MODE_MAXIMIZED_WINDOW_INDEX => FullScreenMode.MaximizedWindow,
+                _ => FullScreenMode.Windowed // По умолчанию Windowed
+            };
+        }
+
+        /// <summary>
+        /// Находит индекс FPS в массиве items по значению targetFps.
+        /// Если значение не найдено, возвращает индекс Unlimited.
+        /// </summary>
+        private static int FindFpsIndex(int targetFps, (string displayName, string payload)[] items)
+        {
+            // Если 0 или отрицательное значение, это Unlimited
+            if (targetFps <= 0)
+            {
+                return items.Length - 1; // Последний элемент - Unlimited
+            }
+
+            // Ищем точное совпадение
+            for (int i = 0; i < items.Length; i++)
+            {
+                if (int.TryParse(items[i].payload, out int fpsValue) && fpsValue == targetFps)
+                {
+                    return i;
+                }
+            }
+
+            // Если не найдено, возвращаем Unlimited
+            return items.Length - 1;
         }
         #endregion
 
@@ -304,14 +355,13 @@ namespace Ninja.Menus.Settings
             if (IsUpdatingUi || _currentScreen == null)
                 return;
             
-            string localeCode = payload;
-            if (string.IsNullOrEmpty(localeCode))
+            if (string.IsNullOrEmpty(payload))
             {
                 GameLogger.Warning(this.name, "LanguageChanged: payload is empty");
                 return;
             }
 
-            PublishLanguageChanged(localeCode);
+            PublishLanguageChanged(payload);
         }
 
         private void OnResolutionChangedInternal(int index, string payload)
@@ -338,15 +388,15 @@ namespace Ninja.Menus.Settings
             if (IsUpdatingUi || _currentScreen == null)
                 return;
 
-            if (!int.TryParse(payload, out int modeValue) || modeValue < 0 || modeValue > 3)
+            if (!int.TryParse(payload, out int modeIndex) || 
+                modeIndex < 0 || modeIndex >= FULLSCREEN_MODE_COUNT)
             {
-                GameLogger.Warning(this.name, $"FullscreenModeChanged: invalid payload {payload}");
+                GameLogger.Warning(this.name, $"FullscreenModeChanged: invalid payload '{payload}'");
                 return;
             }
 
             var newScreen = _currentScreen.Clone();
-            newScreen.FullscreenMode = (FullScreenMode)modeValue;
-
+            newScreen.FullscreenMode = IndexToFullScreenMode(modeIndex);
             PublishScreenSettingsChanged(newScreen);
         }
 
@@ -357,13 +407,12 @@ namespace Ninja.Menus.Settings
 
             if (!int.TryParse(payload, out int value))
             {
-                GameLogger.Warning(this.name, $"VSyncChanged: invalid payload {payload}");
+                GameLogger.Warning(this.name, $"VSyncChanged: invalid payload '{payload}'");
                 return;
             }
 
             var newScreen = _currentScreen.Clone();
-            newScreen.VSyncEnabled = value > 0;
-
+            newScreen.VSyncEnabled = value == VSYNC_ON_INDEX;
             PublishScreenSettingsChanged(newScreen);
         }
 
@@ -374,19 +423,18 @@ namespace Ninja.Menus.Settings
 
             if (!int.TryParse(payload, out int targetFps))
             {
-                GameLogger.Warning(this.name, $"FpsChanged: invalid payload {payload}");
+                GameLogger.Warning(this.name, $"FpsChanged: invalid payload '{payload}'");
                 return;
             }
 
             // Clamp значение (0 = unlimited, или положительное число)
             if (targetFps < 0)
             {
-                targetFps = 0;
+                targetFps = FPS_UNLIMITED;
             }
 
             var newScreen = _currentScreen.Clone();
             newScreen.TargetFramerate = targetFps;
-
             PublishScreenSettingsChanged(newScreen);
         }
         #endregion
@@ -420,7 +468,7 @@ namespace Ninja.Menus.Settings
         #endregion
 
         #region ISettingCategory implementation
-        public string CategoryId => "Main";
+        public string CategoryId => CATEGORY_ID;
 
         public void EnableCategory()
         {

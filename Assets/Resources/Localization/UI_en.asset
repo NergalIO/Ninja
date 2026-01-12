@@ -42,10 +42,6 @@ MonoBehaviour:
     m_Localized: No
     m_Metadata:
       m_Items: []
-  - m_Id: 305496845180928
-    m_Localized: Settings
-    m_Metadata:
-      m_Items: []
   - m_Id: 321609876365312
     m_Localized: Graphics
     m_Metadata:
@@ -156,6 +152,14 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1101633277779968
     m_Localized: Interaction
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1126820018774016
+    m_Localized: Pause
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1126902474596352
+    m_Localized: Resume
     m_Metadata:
       m_Items: []
   references:

@@ -1,5 +1,6 @@
 using Ninja.Core.EventDriven;
 using Ninja.Core.Scenes.Events;
+using Ninja.Utils;
 
 namespace Ninja.Core.Scenes
 {
@@ -22,6 +23,12 @@ namespace Ninja.Core.Scenes
                 return;
             }
 
+            if (!SceneUtils.SceneExists(sceneName))
+            {
+                GameLogger.Error("SceneLoader", $"Scene {sceneName} not found!");
+                return;
+            }
+
             if (!EventController.HasInstance)
             {
                 EventController.WaitInitialized(() => LoadLevel(sceneName, displayName, loadingSceneName, minLoadingTime));
@@ -39,6 +46,7 @@ namespace Ninja.Core.Scenes
                 )
             );
         }
+
 
         /// <summary>
         /// Загружает уровень из LevelDefinition.

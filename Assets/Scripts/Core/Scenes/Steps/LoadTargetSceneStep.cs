@@ -1,8 +1,8 @@
 using System;
 using System.Collections;
-using System.IO;
 using Ninja.Core.Loader;
 using Ninja.Core.Scenes;
+using Ninja.Utils;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -38,27 +38,10 @@ namespace Ninja.Core.Scenes.Steps
             }
 
             // Проверяем, существует ли сцена
-            int sceneIndex = SceneUtility.GetBuildIndexByScenePath(_request.TargetSceneName);
-            if (sceneIndex < 0)
+            if (!SceneUtils.SceneExists(_request.TargetSceneName))
             {
-                // Пробуем найти по имени
-                bool sceneExists = false;
-                for (int i = 0; i < SceneManager.sceneCountInBuildSettings; i++)
-                {
-                    string scenePath = SceneUtility.GetScenePathByBuildIndex(i);
-                    string sceneName = Path.GetFileNameWithoutExtension(scenePath);
-                    if (sceneName == _request.TargetSceneName)
-                    {
-                        sceneExists = true;
-                        break;
-                    }
-                }
-
-                if (!sceneExists)
-                {
-                    onProgress?.Invoke(1f);
-                    yield break;
-                }
+                onProgress?.Invoke(1f);
+                yield break;
             }
 
             var operation = SceneManager.LoadSceneAsync(_request.TargetSceneName, LoadSceneMode.Single);

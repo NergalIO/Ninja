@@ -21,6 +21,10 @@ namespace Ninja.Core.UI
         public UIMenuCloseRequest(string menuId) => MenuId = menuId; 
     }
 
+    public readonly struct UIMenuCloseAllRequest : IEvent
+    {
+    }
+
     public readonly struct UIMenuClosed : IEvent
     {
         public readonly string MenuId;

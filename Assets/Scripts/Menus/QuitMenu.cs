@@ -1,4 +1,6 @@
+using Ninja.Core.Audio;
 using Ninja.Core.EventDriven;
+using Ninja.Core.GameManager;
 using Ninja.Core.UI;
 using UnityEngine;
 
@@ -16,6 +18,7 @@ namespace Ninja.Menus
 
         public void OnYesButton()
         {
+            AudioFacade.StopAll(0.1f);
             Application.Quit();
         }
 

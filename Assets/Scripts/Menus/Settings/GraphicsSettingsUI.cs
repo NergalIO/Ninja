@@ -11,10 +11,24 @@ using Universal = UnityEngine.Rendering.Universal;
 namespace Ninja.Menus.Settings
 {
     /// <summary>
-    /// UI-компонент для управления настройками графики (качество теней и сглаживание).
+    /// UI-компонент для управления настройками графики (качество 2D теней и разрешение текстур света).
     /// </summary>
     public class GraphicsSettingsUI : MonoBehaviour, IUiUpdateGuardTarget, ISettingCategory
     {
+        #region Constants
+        private const string CATEGORY_ID = "Graphics";
+        
+        // Индексы для Shadow Quality: Low (1 текстура), Medium (2 текстуры), High (4 текстуры)
+        private const int SHADOW_QUALITY_LOW_INDEX = 0;
+        private const int SHADOW_QUALITY_MEDIUM_INDEX = 1;
+        private const int SHADOW_QUALITY_HIGH_INDEX = 2;
+        
+        // Индексы для Soft Shadow Quality: Low (25%), Medium (50%), High (100%)
+        private const int SOFT_SHADOW_QUALITY_LOW_INDEX = 0;
+        private const int SOFT_SHADOW_QUALITY_MEDIUM_INDEX = 1;
+        private const int SOFT_SHADOW_QUALITY_HIGH_INDEX = 2;
+        #endregion
+
         #region Serialized Fields
         [Header("UI Controls")]
         [SerializeField] private HorizontalSelector shadowQualitySelector;
@@ -101,18 +115,12 @@ namespace Ninja.Menus.Settings
 
             var items = new[]
             {
-                ("Disabled", "0"),
-                ("Hard Shadows", "1"),
-                ("Soft Shadows", "2")
+                ("Low (1 Texture)", SHADOW_QUALITY_LOW_INDEX.ToString()),
+                ("Medium (2 Textures)", SHADOW_QUALITY_MEDIUM_INDEX.ToString()),
+                ("High (4 Textures)", SHADOW_QUALITY_HIGH_INDEX.ToString())
             };
 
-            int currentIndex = graphics.ShadowQuality switch
-            {
-                Universal.ShadowQuality.Disabled => 0,
-                Universal.ShadowQuality.HardShadows => 1,
-                Universal.ShadowQuality.SoftShadows => 2,
-                _ => 2
-            };
+            int currentIndex = ShadowQualityToIndex(graphics.ShadowQuality);
 
             HorizontalSelectorBinder.Bind(
                 shadowQualitySelector,
@@ -128,20 +136,12 @@ namespace Ninja.Menus.Settings
 
             var items = new[]
             {
-                ("Pipeline Settings", "0"),
-                ("Low", "1"),
-                ("Medium", "2"),
-                ("High", "3")
+                ("Low (25%)", SOFT_SHADOW_QUALITY_LOW_INDEX.ToString()),
+                ("Medium (50%)", SOFT_SHADOW_QUALITY_MEDIUM_INDEX.ToString()),
+                ("High (100%)", SOFT_SHADOW_QUALITY_HIGH_INDEX.ToString())
             };
 
-            int currentIndex = graphics.SoftShadowQuality switch
-            {
-                Universal.SoftShadowQuality.UsePipelineSettings => 0,
-                Universal.SoftShadowQuality.Low => 1,
-                Universal.SoftShadowQuality.Medium => 2,
-                Universal.SoftShadowQuality.High => 3,
-                _ => 2
-            };
+            int currentIndex = SoftShadowQualityToIndex(graphics.SoftShadowQuality);
 
             HorizontalSelectorBinder.Bind(
                 softShadowQualitySelector,
@@ -151,29 +151,78 @@ namespace Ninja.Menus.Settings
         }
         #endregion
 
+        #region Conversion Methods
+        /// <summary>
+        /// Конвертирует ShadowQuality в индекс для UI.
+        /// </summary>
+        private static int ShadowQualityToIndex(Universal.ShadowQuality quality)
+        {
+            return quality switch
+            {
+                Universal.ShadowQuality.Disabled => SHADOW_QUALITY_LOW_INDEX,      // Low - 1 текстура
+                Universal.ShadowQuality.HardShadows => SHADOW_QUALITY_MEDIUM_INDEX, // Medium - 2 текстуры
+                Universal.ShadowQuality.SoftShadows => SHADOW_QUALITY_HIGH_INDEX,   // High - 4 текстуры
+                _ => SHADOW_QUALITY_HIGH_INDEX // По умолчанию High
+            };
+        }
+
+        /// <summary>
+        /// Конвертирует индекс UI в ShadowQuality.
+        /// </summary>
+        private static Universal.ShadowQuality IndexToShadowQuality(int index)
+        {
+            return index switch
+            {
+                SHADOW_QUALITY_LOW_INDEX => Universal.ShadowQuality.Disabled,      // Low - 1 текстура
+                SHADOW_QUALITY_MEDIUM_INDEX => Universal.ShadowQuality.HardShadows, // Medium - 2 текстуры
+                SHADOW_QUALITY_HIGH_INDEX => Universal.ShadowQuality.SoftShadows,   // High - 4 текстуры
+                _ => Universal.ShadowQuality.SoftShadows // По умолчанию High
+            };
+        }
+
+        /// <summary>
+        /// Конвертирует SoftShadowQuality в индекс для UI.
+        /// </summary>
+        private static int SoftShadowQualityToIndex(Universal.SoftShadowQuality quality)
+        {
+            return quality switch
+            {
+                Universal.SoftShadowQuality.Low => SOFT_SHADOW_QUALITY_LOW_INDEX,      // Low - 25%
+                Universal.SoftShadowQuality.Medium => SOFT_SHADOW_QUALITY_MEDIUM_INDEX, // Medium - 50%
+                Universal.SoftShadowQuality.High => SOFT_SHADOW_QUALITY_HIGH_INDEX,     // High - 100%
+                _ => SOFT_SHADOW_QUALITY_HIGH_INDEX // По умолчанию High
+            };
+        }
+
+        /// <summary>
+        /// Конвертирует индекс UI в SoftShadowQuality.
+        /// </summary>
+        private static Universal.SoftShadowQuality IndexToSoftShadowQuality(int index)
+        {
+            return index switch
+            {
+                SOFT_SHADOW_QUALITY_LOW_INDEX => Universal.SoftShadowQuality.Low,      // Low - 25%
+                SOFT_SHADOW_QUALITY_MEDIUM_INDEX => Universal.SoftShadowQuality.Medium, // Medium - 50%
+                SOFT_SHADOW_QUALITY_HIGH_INDEX => Universal.SoftShadowQuality.High,     // High - 100%
+                _ => Universal.SoftShadowQuality.High // По умолчанию High
+            };
+        }
+        #endregion
+
         #region UI Event Handlers
         private void OnShadowQualityChangedInternal(int index, string payload)
         {
             if (IsUpdatingUi || _currentGraphics == null)
                 return;
 
-            if (!int.TryParse(payload, out int value))
+            if (!int.TryParse(payload, out int payloadIndex))
             {
-                GameLogger.Warning(this.name, $"ShadowQualityChanged: invalid payload {payload}");
+                GameLogger.Warning(this.name, $"ShadowQualityChanged: invalid payload '{payload}'");
                 return;
             }
 
-            Universal.ShadowQuality shadowQuality = value switch
-            {
-                0 => Universal.ShadowQuality.Disabled,
-                1 => Universal.ShadowQuality.HardShadows,
-                2 => Universal.ShadowQuality.SoftShadows,
-                _ => Universal.ShadowQuality.SoftShadows
-            };
-
             var newGraphics = _currentGraphics.Clone();
-            newGraphics.ShadowQuality = shadowQuality;
-
+            newGraphics.ShadowQuality = IndexToShadowQuality(payloadIndex);
             PublishGraphicsSettingsChanged(newGraphics);
         }
 
@@ -182,24 +231,14 @@ namespace Ninja.Menus.Settings
             if (IsUpdatingUi || _currentGraphics == null)
                 return;
 
-            if (!int.TryParse(payload, out int value))
+            if (!int.TryParse(payload, out int payloadIndex))
             {
-                GameLogger.Warning(this.name, $"SoftShadowQualityChanged: invalid payload {payload}");
+                GameLogger.Warning(this.name, $"SoftShadowQualityChanged: invalid payload '{payload}'");
                 return;
             }
 
-            Universal.SoftShadowQuality softShadowQuality = value switch
-            {
-                0 => Universal.SoftShadowQuality.UsePipelineSettings,
-                1 => Universal.SoftShadowQuality.Low,
-                2 => Universal.SoftShadowQuality.Medium,
-                3 => Universal.SoftShadowQuality.High,
-                _ => Universal.SoftShadowQuality.Medium
-            };
-
             var newGraphics = _currentGraphics.Clone();
-            newGraphics.SoftShadowQuality = softShadowQuality;
-
+            newGraphics.SoftShadowQuality = IndexToSoftShadowQuality(payloadIndex);
             PublishGraphicsSettingsChanged(newGraphics);
         }
         #endregion
@@ -227,7 +266,7 @@ namespace Ninja.Menus.Settings
         #endregion
 
         #region ISettingCategory implementation
-        public string CategoryId => "Graphics";
+        public string CategoryId => CATEGORY_ID;
 
         public void EnableCategory()
         {

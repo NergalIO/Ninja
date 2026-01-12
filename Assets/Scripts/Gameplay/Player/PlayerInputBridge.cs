@@ -1,20 +1,19 @@
 using UnityEngine;
-using Ninja.Core.Input;
+using Ninja.Core.EventDriven;
+using Ninja.Core.Input.Events;
 using Ninja.Utils;
-using InputSystemActions = Core.Input.@InputSystem;
 
 namespace Ninja.Gameplay.Player
 {
     /// <summary>
     /// Мост между системой ввода Unity и компонентами игрока.
-    /// Читает текущие значения ввода напрямую из InputActions каждый кадр.
+    /// Подписывается на события ввода через EventController и предоставляет удобный доступ к данным ввода.
     /// </summary>
     public class PlayerInputBridge : MonoBehaviour
     {
         [Header("Logging Settings")]
         [SerializeField] private bool enableLogging = false;
 
-        private InputSystemActions.GameplayActions _gameplayActions;
         private Vector2 _moveInput;
         private Vector2 _lookInput;
         private bool _isRunning;
@@ -22,70 +21,125 @@ namespace Ninja.Gameplay.Player
         private bool _isInteracting;
         private bool _wasInteracting;
 
+        private SubscriptionToken? _moveToken;
+        private SubscriptionToken? _lookToken;
+        private SubscriptionToken? _interactToken;
+        private SubscriptionToken? _crouchToken;
+        private SubscriptionToken? _runToken;
+        private bool _isSubscribed;
+
         public Vector2 MoveInput => _moveInput;
         public Vector2 LookInput => _lookInput;
         public bool IsRunning => _isRunning;
         public bool IsCrouching => _isCrouching;
         public bool IsInteracting => _isInteracting;
 
-        private void Awake()
+        private void OnEnable()
         {
-            // Ждем инициализации InputManager
-            if (!InputManager.HasInstance)
-            {
-                InputManager.WaitInitialized(Initialize);
-            }
-            else
-            {
-                Initialize();
-            }
+            SubscribeToEvents();
         }
 
-        private void Initialize()
+        private void OnDisable()
         {
-            if (!InputManager.HasInstance)
+            UnsubscribeFromEvents();
+        }
+
+        private void SubscribeToEvents()
+        {
+            if (_isSubscribed)
+                return;
+
+            if (!EventController.HasInstance)
             {
-                GameLogger.Warning(this.name, "InputManager not initialized. Input will not work.", enableLogging);
+                EventController.WaitInitialized(SubscribeToEvents);
                 return;
             }
 
-            var inputManager = InputManager.Instance;
-            if (inputManager == null)
+            _moveToken = EventController.Instance.Subscribe<MoveInputChanged>(OnMoveInputChanged);
+            _lookToken = EventController.Instance.Subscribe<LookInputChanged>(OnLookInputChanged);
+            _interactToken = EventController.Instance.Subscribe<InteractInputChanged>(OnInteractInputChanged);
+            _crouchToken = EventController.Instance.Subscribe<CrouchInputChanged>(OnCrouchInputChanged);
+            _runToken = EventController.Instance.Subscribe<RunInputChanged>(OnRunInputChanged);
+
+            _isSubscribed = true;
+            GameLogger.Log(this.name, "PlayerInputBridge subscribed to input events", enableLogging);
+        }
+
+        private void UnsubscribeFromEvents()
+        {
+            if (!_isSubscribed)
+                return;
+
+            if (!EventController.HasInstance)
             {
-                GameLogger.Warning(this.name, "InputManager instance is null.", enableLogging);
+                _moveToken = null;
+                _lookToken = null;
+                _interactToken = null;
+                _crouchToken = null;
+                _runToken = null;
+                _isSubscribed = false;
                 return;
             }
 
-            _gameplayActions = inputManager.InputActions.Gameplay;
-            
-            // Убеждаемся, что Gameplay action map включен
-            if (_gameplayActions.Get().enabled == false)
+            if (_moveToken.HasValue)
             {
-                _gameplayActions.Enable();
+                EventController.Instance.Unsubscribe(_moveToken.Value);
+                _moveToken = null;
             }
 
-            GameLogger.Log(this.name, "PlayerInputBridge initialized", enableLogging);
+            if (_lookToken.HasValue)
+            {
+                EventController.Instance.Unsubscribe(_lookToken.Value);
+                _lookToken = null;
+            }
+
+            if (_interactToken.HasValue)
+            {
+                EventController.Instance.Unsubscribe(_interactToken.Value);
+                _interactToken = null;
+            }
+
+            if (_crouchToken.HasValue)
+            {
+                EventController.Instance.Unsubscribe(_crouchToken.Value);
+                _crouchToken = null;
+            }
+
+            if (_runToken.HasValue)
+            {
+                EventController.Instance.Unsubscribe(_runToken.Value);
+                _runToken = null;
+            }
+
+            _isSubscribed = false;
+            GameLogger.Log(this.name, "PlayerInputBridge unsubscribed from input events", enableLogging);
         }
 
-        private void FixedUpdate()
+        private void OnMoveInputChanged(MoveInputChanged evt)
         {
-            ReadInputValues();
+            _moveInput = evt.Value;
         }
 
-        private void ReadInputValues()
+        private void OnLookInputChanged(LookInputChanged evt)
         {
-            // Читаем непрерывные значения (Move, Look)
-            _moveInput = _gameplayActions.Move.ReadValue<Vector2>();
-            _lookInput = _gameplayActions.Look.ReadValue<Vector2>();
+            _lookInput = evt.Value;
+        }
 
-            // Читаем булевые значения (Run, Crouch, Interact)
-            _isRunning = _gameplayActions.Run.IsPressed();
-            _isCrouching = _gameplayActions.Crouch.IsPressed();
-            
-            // Для Interact отслеживаем момент нажатия (переход с false на true)
-            bool currentInteract = _gameplayActions.Interact.IsPressed();
-            _isInteracting = currentInteract && !_wasInteracting;
-            _wasInteracting = currentInteract;
+        private void OnInteractInputChanged(InteractInputChanged evt)
+        {
+            // Отслеживаем момент нажатия (переход с false на true)
+            _isInteracting = evt.IsPressed && !_wasInteracting;
+            _wasInteracting = evt.IsPressed;
+        }
+
+        private void OnCrouchInputChanged(CrouchInputChanged evt)
+        {
+            _isCrouching = evt.IsPressed;
+        }
+
+        private void OnRunInputChanged(RunInputChanged evt)
+        {
+            _isRunning = evt.IsPressed;
         }
     }
 }

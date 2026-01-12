@@ -48,5 +48,8 @@ TagManager:
   - name: World
     uniqueID: 3098550209
     locked: 0
+  - name: Effects
+    uniqueID: 159208671
+    locked: 0
   m_RenderingLayers:
   - Default

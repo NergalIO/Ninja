@@ -37,8 +37,13 @@ namespace Ninja.Core.Scenes.Steps
             onProgress?.Invoke(0.5f);
             yield return null;
 
-            onProgress?.Invoke(0.8f);
-            yield return new WaitForEndOfFrame();
+            // Используем несколько yield return null вместо WaitForEndOfFrame
+            // для избежания зависания при переходе между сценами
+            onProgress?.Invoke(0.7f);
+            yield return null;
+
+            onProgress?.Invoke(0.9f);
+            yield return null;
 
             onProgress?.Invoke(1f);
         }

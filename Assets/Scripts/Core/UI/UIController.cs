@@ -6,6 +6,7 @@ using Ninja.Core.EventDriven;
 using Ninja.Core.UI.Models;
 using Ninja.Core.Audio;
 using Ninja.Core.Audio.Models;
+using Ninja.Core.Input.Events;
 
 
 namespace Ninja.Core.UI
@@ -33,8 +34,10 @@ namespace Ninja.Core.UI
         // Event tokens
         private SubscriptionToken _openToken;
         private SubscriptionToken _closeToken;
+        private SubscriptionToken _closeAllToken;
         private SubscriptionToken _toggleToken;
-        private SubscriptionToken _backToken;
+        private SubscriptionToken _uiBackToken;
+        private SubscriptionToken _backPressedToken;
 
         /// <summary>
         /// Проверяет, активен ли UIController (имеет ли контейнер меню).
@@ -102,8 +105,9 @@ namespace Ninja.Core.UI
         {
             _openToken = EventController.Instance.Subscribe<UIMenuOpenRequest>(OnUIMenuOpenRequest);
             _closeToken = EventController.Instance.Subscribe<UIMenuCloseRequest>(OnUIMenuCloseRequest);
+            _closeAllToken = EventController.Instance.Subscribe<UIMenuCloseAllRequest>(OnUIMenuCloseAllRequest);
             _toggleToken = EventController.Instance.Subscribe<UIMenuToggleRequest>(OnUIMenuToggleRequest);
-            _backToken = EventController.Instance.Subscribe<UIMenuBackRequest>(OnUIMenuBackRequest);
+            _uiBackToken = EventController.Instance.Subscribe<UIMenuBackRequest>(OnUIMenuBackRequest);
             GameLogger.Log(this.name, "Subscribed to events!", enableLogging);
         }
 
@@ -116,8 +120,9 @@ namespace Ninja.Core.UI
             {
                 EventController.Instance.Unsubscribe(_openToken);
                 EventController.Instance.Unsubscribe(_closeToken);
+                EventController.Instance.Unsubscribe(_closeAllToken);
                 EventController.Instance.Unsubscribe(_toggleToken);
-                EventController.Instance.Unsubscribe(_backToken);
+                EventController.Instance.Unsubscribe(_uiBackToken);
             }
             base.OnSingletonDestroyed();
         }
@@ -214,6 +219,27 @@ namespace Ninja.Core.UI
 
             menu.Close();
             EventController.Instance.Publish(new UIMenuClosed(ctx.MenuId));
+
+            UpdateFocus();
+        }
+
+        public void OnUIMenuCloseAllRequest(UIMenuCloseAllRequest ctx)
+        {
+            if (!_isActive)
+            {
+                GameLogger.Warning(this.name, "UIController is not active. Cannot close all menus.", enableLogging);
+                return;
+            }
+
+            GameLogger.Log(this.name, "OnUIMenuCloseAllRequest", enableLogging);
+            foreach (var menu in _registry.All)
+            {
+                if (menu.State == MenuState.Opened)
+                {
+                    menu.Close();
+                    EventController.Instance.Publish(new UIMenuClosed(menu.Id));
+                }
+            }
 
             UpdateFocus();
         }

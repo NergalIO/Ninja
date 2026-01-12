@@ -39,10 +39,6 @@ MonoBehaviour:
     m_Key: no
     m_Metadata:
       m_Items: []
-  - m_Id: 305496845180928
-    m_Key: setting
-    m_Metadata:
-      m_Items: []
   - m_Id: 321609876365312
     m_Key: graphics
     m_Metadata:
@@ -153,6 +149,14 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1101633277779968
     m_Key: interaction
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1126820018774016
+    m_Key: pause
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1126902474596352
+    m_Key: resume
     m_Metadata:
       m_Items: []
   m_Metadata:

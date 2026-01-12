@@ -988,9 +988,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5101002b57b87b94db872e3ccc0122b1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ninja.Core.GameManager.GameManager
+  loadingSceneName: LoadingScene
+  menuSceneName: MenuScene
   gameState: 0
   isPaused: 0
-  enableLogging: 0
+  enableLogging: 1
 --- !u!4 &1010148555
 Transform:
   m_ObjectHideFlags: 0
@@ -1571,7 +1573,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ninja.Core.Input.InputManager
   inputActionAsset: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
-  enableLogging: 0
+  enableLogging: 1
 --- !u!4 &1751366997
 Transform:
   m_ObjectHideFlags: 0
@@ -1804,7 +1806,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f6ca61e2f565d434c913e50dbfc2495e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ninja.Core.Scenes.SceneLoader
-  enableLogging: 0
+  enableLogging: 1
 --- !u!4 &1936733522
 Transform:
   m_ObjectHideFlags: 0

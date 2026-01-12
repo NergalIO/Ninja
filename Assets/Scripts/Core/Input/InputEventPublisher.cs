@@ -1,11 +1,9 @@
-using Core.Input;
-using Core.Input.Models;
-using Ninja.Core.EventDriven;
-using Ninja.Core.Input.Events;
-using Ninja.Core.UI;
-using Ninja.Utils;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using Ninja.Core.EventDriven;
+using Ninja.Core.GameManager;
+using Ninja.Core.Input.Events;
+using Ninja.Utils;
 using InputSystemActions = Core.Input.@InputSystem;
 
 namespace Ninja.Core.Input
@@ -17,14 +15,16 @@ namespace Ninja.Core.Input
     public class InputEventPublisher : MonoBehaviour
     {
         [Header("Logging Settings")]
-        [SerializeField] private bool enableLogging = false;
+        [SerializeField] private bool enableLogging = true;
 
         private InputSystemActions _inputActions;
         private InputManager _inputManager;
+        private Vector2 _lastMoveValue;
+        private Vector2 _lastLookValue;
+        private SubscriptionToken _gameStateChangeToken;
 
         private void Start()
         {
-            // Ждем инициализации InputManager
             if (!InputManager.HasInstance)
             {
                 InputManager.WaitInitialized(Initialize);
@@ -43,7 +43,6 @@ namespace Ninja.Core.Input
                 return;
             }
 
-            // Получаем InputSystemActions из InputManager
             _inputActions = _inputManager.InputActions;
             if (_inputActions == null)
             {
@@ -51,34 +50,63 @@ namespace Ninja.Core.Input
                 return;
             }
 
-            // Убеждаемся, что UI action map включен
-            var uiMap = _inputManager.GetActionMap("UI");
-            if (uiMap != null)
-            {
-                if (!uiMap.enabled)
-                {
-                    uiMap.Enable();
-                    GameLogger.Log(this.name, "UI action map enabled", enableLogging);
-                }
-            }
-            else
-            {
-                GameLogger.Warning(this.name, "UI action map not found", enableLogging);
-            }
-
-            // Также включаем UI map через InputSystemActions
-            _inputActions.UI.Enable();
-            GameLogger.Log(this.name, "InputSystemActions.UI enabled", enableLogging);
-
-            // Подписываемся на все действия
             SubscribeToAllActions();
+            SubscribeToGameStateChanges();
+            InitializeLastValues();
+            
+            // Устанавливаем начальное состояние action maps на основе текущего GameState
+            InitializeActionMapsFromGameState();
 
             GameLogger.Log(this.name, "InputEventPublisher initialized", enableLogging);
+        }
+
+        private void InitializeLastValues()
+        {
+            if (_inputActions != null)
+            {
+                _lastMoveValue = _inputActions.Gameplay.Move.ReadValue<Vector2>();
+                _lastLookValue = _inputActions.Gameplay.Look.ReadValue<Vector2>();
+            }
+        }
+
+        private void Update()
+        {
+            if (_inputActions == null || !EventController.HasInstance)
+                return;
+
+            // Обрабатываем Move и Look только если Gameplay map активен
+            if (_inputActions.Gameplay.enabled)
+            {
+                var gameplay = _inputActions.Gameplay;
+                UpdateMoveInput(gameplay);
+                UpdateLookInput(gameplay);
+            }
+        }
+
+        private void UpdateMoveInput(InputSystemActions.GameplayActions gameplay)
+        {
+            Vector2 currentMove = gameplay.Move.ReadValue<Vector2>();
+            if (currentMove != _lastMoveValue)
+            {
+                _lastMoveValue = currentMove;
+                EventController.Instance.Publish(new MoveInputChanged(currentMove));
+            }
+        }
+
+        private void UpdateLookInput(InputSystemActions.GameplayActions gameplay)
+        {
+            Vector2 currentLook = gameplay.Look.ReadValue<Vector2>();
+            if (currentLook != _lastLookValue)
+            {
+                _lastLookValue = currentLook;
+                EventController.Instance.Publish(new LookInputChanged(currentLook));
+            }
         }
 
         private void OnDestroy()
         {
             UnsubscribeFromAllActions();
+            UnsubscribeFromGameStateChanges();
         }
 
         #region Actions Subscription
@@ -91,35 +119,20 @@ namespace Ninja.Core.Input
             var gameplay = _inputActions.Gameplay;
             var ui = _inputActions.UI;
 
-            // Gameplay Actions
-            gameplay.Move.started += OnMoveStarted;
-            gameplay.Move.performed += OnMovePerformed;
-            gameplay.Move.canceled += OnMoveCanceled;
+            // Button actions - подписываемся только на performed для упрощения
+            SubscribeToButtonAction(gameplay.Interact, OnInteractPerformed);
+            SubscribeToButtonAction(gameplay.Crouch, OnCrouchPerformed);
+            SubscribeToButtonAction(gameplay.Run, OnRunPerformed);
+            SubscribeToButtonAction(gameplay.Pause, OnPausePerformed);
 
-            gameplay.Look.started += OnLookStarted;
-            gameplay.Look.performed += OnLookPerformed;
-            gameplay.Look.canceled += OnLookCanceled;
-
-            gameplay.Interact.started += OnInteractStarted;
-            gameplay.Interact.performed += OnInteractPerformed;
-            gameplay.Interact.canceled += OnInteractCanceled;
-
-            gameplay.Crouch.started += OnCrouchStarted;
-            gameplay.Crouch.performed += OnCrouchPerformed;
-            gameplay.Crouch.canceled += OnCrouchCanceled;
-
-            gameplay.Run.started += OnRunStarted;
-            gameplay.Run.performed += OnRunPerformed;
-            gameplay.Run.canceled += OnRunCanceled;
-
-            gameplay.Pause.started += OnPauseStarted;
-            gameplay.Pause.performed += OnPausePerformed;
-            gameplay.Pause.canceled += OnPauseCanceled;
-
-            // UI Actions - Back публикует BackPressed
-            ui.Back.started += OnBackStarted;
+            // UI Back action
             ui.Back.performed += OnBackPerformed;
-            ui.Back.canceled += OnBackCanceled;
+        }
+
+        private void SubscribeToButtonAction(InputAction action, System.Action<InputAction.CallbackContext> handler)
+        {
+            action.performed += handler;
+            action.canceled += handler;
         }
 
         private void UnsubscribeFromAllActions()
@@ -130,135 +143,112 @@ namespace Ninja.Core.Input
             var gameplay = _inputActions.Gameplay;
             var ui = _inputActions.UI;
 
-            // Gameplay Actions
-            gameplay.Move.started -= OnMoveStarted;
-            gameplay.Move.performed -= OnMovePerformed;
-            gameplay.Move.canceled -= OnMoveCanceled;
+            UnsubscribeFromButtonAction(gameplay.Interact, OnInteractPerformed);
+            UnsubscribeFromButtonAction(gameplay.Crouch, OnCrouchPerformed);
+            UnsubscribeFromButtonAction(gameplay.Run, OnRunPerformed);
+            UnsubscribeFromButtonAction(gameplay.Pause, OnPausePerformed);
 
-            gameplay.Look.started -= OnLookStarted;
-            gameplay.Look.performed -= OnLookPerformed;
-            gameplay.Look.canceled -= OnLookCanceled;
-
-            gameplay.Interact.started -= OnInteractStarted;
-            gameplay.Interact.performed -= OnInteractPerformed;
-            gameplay.Interact.canceled -= OnInteractCanceled;
-
-            gameplay.Crouch.started -= OnCrouchStarted;
-            gameplay.Crouch.performed -= OnCrouchPerformed;
-            gameplay.Crouch.canceled -= OnCrouchCanceled;
-
-            gameplay.Run.started -= OnRunStarted;
-            gameplay.Run.performed -= OnRunPerformed;
-            gameplay.Run.canceled -= OnRunCanceled;
-
-            gameplay.Pause.started -= OnPauseStarted;
-            gameplay.Pause.performed -= OnPausePerformed;
-            gameplay.Pause.canceled -= OnPauseCanceled;
-
-            // UI Actions
-            ui.Back.started -= OnBackStarted;
             ui.Back.performed -= OnBackPerformed;
-            ui.Back.canceled -= OnBackCanceled;
+        }
+
+        private void UnsubscribeFromButtonAction(InputAction action, System.Action<InputAction.CallbackContext> handler)
+        {
+            action.performed -= handler;
+            action.canceled -= handler;
+        }
+
+        #endregion
+
+        #region GameState Management
+
+        private void InitializeActionMapsFromGameState()
+        {
+            if (!GameManager.GameManager.HasInstance)
+            {
+                GameManager.GameManager.WaitInitialized(() =>
+                {
+                    if (GameManager.GameManager.HasInstance)
+                    {
+                        SwitchActionMapsByGameState(GameManager.GameManager.Instance.CurrentState);
+                    }
+                });
+                return;
+            }
+
+            SwitchActionMapsByGameState(GameManager.GameManager.Instance.CurrentState);
+        }
+
+        private void SubscribeToGameStateChanges()
+        {
+            if (!EventController.HasInstance)
+                return;
+
+            _gameStateChangeToken = EventController.Instance.Subscribe<GameStateChangeEvent>(OnGameStateChanged);
+            GameLogger.Log(this.name, "Subscribed to GameStateChangeEvent", enableLogging);
+        }
+
+        private void UnsubscribeFromGameStateChanges()
+        {
+            if (!EventController.HasInstance)
+                return;
+
+            EventController.Instance.Unsubscribe(_gameStateChangeToken);
+            GameLogger.Log(this.name, "Unsubscribed from GameStateChangeEvent", enableLogging);
+        }
+
+        private void OnGameStateChanged(GameStateChangeEvent evt)
+        {
+            GameState gameState = evt.GameState;
+            SwitchActionMapsByGameState(gameState);
+        }
+
+        private void SwitchActionMapsByGameState(GameState gameState)
+        {
+            if (_inputActions == null)
+                return;
+
+            switch (gameState)
+            {
+                case GameState.Gameplay:
+                    _inputActions.Gameplay.Enable();
+                    _inputActions.UI.Disable();
+                    GameLogger.Log(this.name, "Switched to Gameplay action map", enableLogging);
+                    break;
+
+                case GameState.Menu:
+                case GameState.Loading:
+                    _inputActions.Gameplay.Disable();
+                    _inputActions.UI.Enable();
+                    GameLogger.Log(this.name, $"Switched to UI action map (GameState: {gameState})", enableLogging);
+                    break;
+            }
         }
 
         #endregion
 
         #region Action Handlers
 
-        private void OnMoveStarted(InputAction.CallbackContext context)
-        {
-            PublishInputEvent(InputActionIds.Move, context);
-        }
-
-        private void OnMovePerformed(InputAction.CallbackContext context)
-        {
-            PublishInputEvent(InputActionIds.Move, context);
-        }
-
-        private void OnMoveCanceled(InputAction.CallbackContext context)
-        {
-            PublishInputEvent(InputActionIds.Move, context);
-        }
-
-        private void OnLookStarted(InputAction.CallbackContext context)
-        {
-            PublishInputEvent(InputActionIds.Look, context);
-        }
-
-        private void OnLookPerformed(InputAction.CallbackContext context)
-        {
-            PublishInputEvent(InputActionIds.Look, context);
-        }
-
-        private void OnLookCanceled(InputAction.CallbackContext context)
-        {
-            PublishInputEvent(InputActionIds.Look, context);
-        }
-
-        private void OnInteractStarted(InputAction.CallbackContext context)
-        {
-            PublishInputEvent(InputActionIds.Interact, context);
-        }
-
         private void OnInteractPerformed(InputAction.CallbackContext context)
         {
-            PublishInputEvent(InputActionIds.Interact, context);
-        }
-
-        private void OnInteractCanceled(InputAction.CallbackContext context)
-        {
-            PublishInputEvent(InputActionIds.Interact, context);
-        }
-
-        private void OnCrouchStarted(InputAction.CallbackContext context)
-        {
-            PublishInputEvent(InputActionIds.Crouch, context);
+            PublishButtonEvent(new InteractInputChanged(context.performed));
         }
 
         private void OnCrouchPerformed(InputAction.CallbackContext context)
         {
-            PublishInputEvent(InputActionIds.Crouch, context);
-        }
-
-        private void OnCrouchCanceled(InputAction.CallbackContext context)
-        {
-            PublishInputEvent(InputActionIds.Crouch, context);
-        }
-
-        private void OnRunStarted(InputAction.CallbackContext context)
-        {
-            PublishInputEvent(InputActionIds.Run, context);
+            PublishButtonEvent(new CrouchInputChanged(context.performed));
         }
 
         private void OnRunPerformed(InputAction.CallbackContext context)
         {
-            PublishInputEvent(InputActionIds.Run, context);
-        }
-
-        private void OnRunCanceled(InputAction.CallbackContext context)
-        {
-            PublishInputEvent(InputActionIds.Run, context);
-        }
-
-        private void OnPauseStarted(InputAction.CallbackContext context)
-        {
-            PublishInputEvent(InputActionIds.Pause, context);
+            PublishButtonEvent(new RunInputChanged(context.performed));
         }
 
         private void OnPausePerformed(InputAction.CallbackContext context)
         {
-            PublishInputEvent(InputActionIds.Pause, context);
-        }
-
-        private void OnPauseCanceled(InputAction.CallbackContext context)
-        {
-            PublishInputEvent(InputActionIds.Pause, context);
-        }
-
-        private void OnBackStarted(InputAction.CallbackContext context)
-        {
-            // В started не проверяем performed, так как это всегда false
-            // Используем только для логирования или других действий при старте
+            if (context.performed)
+            {
+                PublishButtonEvent(new PauseInputChanged(true));
+            }
         }
 
         private void OnBackPerformed(InputAction.CallbackContext context)
@@ -267,26 +257,19 @@ namespace Ninja.Core.Input
                 return;
 
             GameLogger.Log(this.name, "Back button pressed, publishing UIMenuBackRequest", enableLogging);
-            EventController.Instance.Publish(new UIMenuBackRequest());
-        }
-
-        private void OnBackCanceled(InputAction.CallbackContext context)
-        {
-            // Не публикуем событие при отмене
+            EventController.Instance.Publish(new BackPressed());
         }
 
         #endregion
 
         #region Helper Methods
 
-        /// <summary>
-        /// Публикует общее событие ввода (можно расширить для конкретных событий).
-        /// </summary>
-        private void PublishInputEvent(string actionName, InputAction.CallbackContext context)
+        private void PublishButtonEvent<T>(T eventData) where T : struct, IEvent
         {
-            // Здесь можно добавить публикацию конкретных событий для каждого действия
-            // Пока оставляем как есть, так как основная логика может быть в других компонентах
-            // которые подписываются напрямую на InputActions
+            if (EventController.HasInstance)
+            {
+                EventController.Instance.Publish(eventData);
+            }
         }
 
         #endregion

@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using Ninja.Utils;
+using Ninja.Lighting;
 
 namespace Ninja.Gameplay.Player
 {
@@ -14,8 +15,8 @@ namespace Ninja.Gameplay.Player
         [SerializeField] private float moveSpeed = 5f;
         [SerializeField] private float runSpeed = 8f;
         [SerializeField] private float crouchSpeed = 2f;
-        [SerializeField] private float acceleration = 10f;
-        [SerializeField] private float deceleration = 10f;
+        [SerializeField] private float acceleration = 50f; // Увеличено для более резкого ускорения
+        [SerializeField] private float deceleration = 50f; // Увеличено для более резкого остановки
 
         [Header("Rotation Settings")]
         [SerializeField] private bool rotateTowardsMouse = true;
@@ -34,6 +35,7 @@ namespace Ninja.Gameplay.Player
         public bool IsRunning => _isRunning;
         public Vector2 Velocity => _rigidbody != null ? _rigidbody.linearVelocity : Vector2.zero;
 
+        public bool IsInShadow => ShadowRuntimeAPI.IsInShadow(transform.position);
         private void Awake()
         {
             _rigidbody = GetComponent<Rigidbody2D>();
@@ -103,29 +105,47 @@ namespace Ninja.Gameplay.Player
 
         private void HandleRotation()
         {
-            if (!rotateTowardsMouse) return;
-
             Camera mainCamera = Camera.main;
             if (mainCamera == null) return;
 
             // Получаем позицию курсора через новый Input System
             Vector2 screenPosition = GetMouseScreenPosition();
+
+            if (!TryGetMouseWorldPositionOnPlane(mainCamera, screenPosition, transform.position.z, out Vector3 mousePosition))
+            {
+                return;
+            }
+
+            transform.LookAt(mousePosition);
+
+            return;
+            if (!rotateTowardsMouse) return;
+
+            
             if (screenPosition.x < 0 || screenPosition.y < 0)
             {
                 return;
             }
 
-            // Получаем позицию курсора в мировых координатах
-            Vector3 mousePosition = mainCamera.ScreenToWorldPoint(new Vector3(screenPosition.x, screenPosition.y, mainCamera.nearClipPlane));
-            mousePosition.z = 0f;
+            // Получаем позицию курсора в мировых координатах на плоскости игрока (z игрока).
+            // Важно: nearClipPlane + принудительный z=0 может давать неверные x/y и "перевороты" при движении/перспективной камере.
+            
 
             // Вычисляем направление от игрока к курсору
-            Vector2 direction = (mousePosition - transform.position).normalized;
+            Vector2 from = _rigidbody != null ? _rigidbody.position : (Vector2)transform.position;
+            Vector2 direction = ((Vector2)mousePosition - from).normalized;
 
             if (direction.magnitude > 0.1f)
             {
                 // Вычисляем угол поворота
                 float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
+
+                // Если камера смотрит на плоскость XY "с обратной стороны" (cam.forward направлен против +Z),
+                // то визуально поворот получается зеркальным. Компенсируем инверсией угла.
+                if (Vector3.Dot(mainCamera.transform.forward, Vector3.forward) < 0f)
+                {
+                    angle = -angle;
+                }
 
                 // Плавный поворот
                 Quaternion targetRotation = Quaternion.AngleAxis(angle, Vector3.forward);
@@ -135,6 +155,23 @@ namespace Ninja.Gameplay.Player
                     rotationSpeed * Time.deltaTime
                 );
             }
+        }
+
+        private static bool TryGetMouseWorldPositionOnPlane(Camera camera, Vector2 screenPosition, float planeZ, out Vector3 world)
+        {
+            // Для perspective камеры ScreenToWorldPoint требует корректную depth, которая зависит от ориентации камеры.
+            // Самый надёжный вариант: пустить луч через screenPosition и пересечь его с плоскостью z = planeZ.
+            Ray ray = camera.ScreenPointToRay(screenPosition);
+            Plane plane = new Plane(Vector3.forward, new Vector3(0f, 0f, planeZ));
+            if (plane.Raycast(ray, out float enter))
+            {
+                world = ray.GetPoint(enter);
+                world.z = planeZ;
+                return true;
+            }
+
+            world = default;
+            return false;
         }
 
         private Vector2 GetMouseScreenPosition()

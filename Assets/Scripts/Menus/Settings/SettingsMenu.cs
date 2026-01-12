@@ -157,6 +157,26 @@ namespace Ninja.Menus.Settings
             EventController.Instance.Publish(new SettingsChanged(_draft.Clone()));
         }
 
+        public void Reset()
+        {
+            GameLogger.Log(this.name, "SettingsMenu.Reset() - Reset to defaults");
+            
+            // Создать дефолтные настройки
+            var defaultSettings = SettingsData.CreateDefault();
+            
+            // Обновить draft на дефолтные значения
+            _draft = defaultSettings.Clone();
+            
+            // Обновить SettingsManager через частичные события
+            EventController.Instance.Publish(new MainSettingsChanged(_draft.Main.Clone()));
+            EventController.Instance.Publish(new GraphicsSettingsChanged(_draft.Graphics.Clone()));
+            EventController.Instance.Publish(new AudioSettingsChanged(_draft.Audio.Clone()));
+            EventController.Instance.Publish(new InputBindsSettingsChanged(_draft.InputBinds.Clone()));
+            
+            // Отправить SettingsChanged для обновления UI
+            EventController.Instance.Publish(new SettingsChanged(_draft.Clone()));
+        }
+
         public void Cancel()
         {
             GameLogger.Log(this.name, "SettingsMenu.Cancel()");

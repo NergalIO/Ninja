@@ -72,33 +72,79 @@ namespace Ninja.Core.Settings
                 return;
             }
 
-            // Применение качества теней через рефлексию (m_ShadowType - private поле)
-            var shadowTypeField = typeof(UniversalRenderPipelineAsset).GetField("m_ShadowType", BindingFlags.NonPublic | BindingFlags.Instance);
-            if (shadowTypeField != null)
+            // Получаем Renderer2DData для применения настроек 2D теней
+            Renderer2DData renderer2DData = GetRenderer2DData();
+            if (renderer2DData == null)
             {
-                shadowTypeField.SetValue(PipelineAsset, graphics.ShadowQuality);
+                GameLogger.Warning("SettingsApplier", "Renderer2DData not found. Cannot apply 2D shadow settings.");
+                return;
             }
+
+            // Применяем настройки для 2D теней
+            Apply2DShadowSettings(renderer2DData, graphics);
             
-            // Применение качества сглаживания мягких теней (internal свойство)
-            var softShadowQualityProperty = typeof(UniversalRenderPipelineAsset).GetProperty("softShadowQuality", BindingFlags.NonPublic | BindingFlags.Instance);
-            if (softShadowQualityProperty != null && softShadowQualityProperty.CanWrite)
+            GameLogger.Log("SettingsApplier", $"Applied 2D Graphics Settings: ShadowQuality={graphics.ShadowQuality}, SoftShadowQuality={graphics.SoftShadowQuality}");
+        }
+
+        private Renderer2DData GetRenderer2DData()
+        {
+            // Получаем Renderer2DData из PipelineAsset
+            var rendererDataListField = typeof(UniversalRenderPipelineAsset).GetField("m_RendererDataList", BindingFlags.NonPublic | BindingFlags.Instance);
+            if (rendererDataListField == null)
+                return null;
+
+            var rendererDataList = rendererDataListField.GetValue(PipelineAsset) as ScriptableRendererData[];
+            if (rendererDataList == null || rendererDataList.Length == 0)
+                return null;
+
+            // Ищем Renderer2DData среди всех рендереров
+            foreach (var rendererData in rendererDataList)
             {
-                softShadowQualityProperty.SetValue(PipelineAsset, graphics.SoftShadowQuality);
-            }
-            
-            // Включаем поддержку мягких теней через рефлексию (internal setter)
-            var supportsSoftShadowsProperty = typeof(UniversalRenderPipelineAsset).GetProperty("supportsSoftShadows", BindingFlags.Public | BindingFlags.Instance);
-            if (supportsSoftShadowsProperty != null)
-            {
-                var setter = supportsSoftShadowsProperty.GetSetMethod(true); // true для получения non-public setter
-                if (setter != null)
+                if (rendererData is Renderer2DData renderer2DData)
                 {
-                    bool enableSoftShadows = graphics.ShadowQuality == Universal.ShadowQuality.SoftShadows;
-                    setter.Invoke(PipelineAsset, new object[] { enableSoftShadows });
+                    return renderer2DData;
                 }
             }
-            
-            GameLogger.Log("SettingsApplier", $"Applied Graphics Settings: ShadowQuality={graphics.ShadowQuality}, SoftShadowQuality={graphics.SoftShadowQuality}");
+
+            return null;
+        }
+
+        private void Apply2DShadowSettings(Renderer2DData renderer2DData, GraphicsSettings graphics)
+        {
+            // Маппим ShadowQuality на MaxShadowRenderTextureCount для 2D
+            // HardShadows = 1-2 текстуры (низкое/среднее), SoftShadows = 4 текстуры (высокое)
+            uint maxShadowTextures = graphics.ShadowQuality switch
+            {
+                Universal.ShadowQuality.HardShadows => 1,   // Low - 1 текстура
+                Universal.ShadowQuality.SoftShadows => 4,   // High - 4 текстуры
+                _ => 2 // Medium - 2 текстуры по умолчанию
+            };
+
+            // Применяем MaxShadowRenderTextureCount через рефлексию
+            var maxShadowTexturesField = typeof(Renderer2DData).GetField("m_MaxShadowRenderTextureCount", BindingFlags.NonPublic | BindingFlags.Instance);
+            if (maxShadowTexturesField != null)
+            {
+                maxShadowTexturesField.SetValue(renderer2DData, maxShadowTextures);
+                GameLogger.Log("SettingsApplier", $"Set MaxShadowRenderTextureCount to {maxShadowTextures}");
+            }
+
+            // Маппим SoftShadowQuality на LightRenderTextureScale для качества теней
+            // Чем выше качество, тем больше масштаб (меньше даунсэмплинг = лучше качество)
+            float lightTextureScale = graphics.SoftShadowQuality switch
+            {
+                SoftShadowQuality.Low => 0.25f,
+                SoftShadowQuality.Medium => 0.5f,
+                SoftShadowQuality.High => 1.0f,
+                _ => 0.5f
+            };
+
+            // Применяем LightRenderTextureScale через рефлексию
+            var lightTextureScaleField = typeof(Renderer2DData).GetField("m_LightRenderTextureScale", BindingFlags.NonPublic | BindingFlags.Instance);
+            if (lightTextureScaleField != null)
+            {
+                lightTextureScaleField.SetValue(renderer2DData, lightTextureScale);
+                GameLogger.Log("SettingsApplier", $"Set LightRenderTextureScale to {lightTextureScale}");
+            }
         }
     }
 }

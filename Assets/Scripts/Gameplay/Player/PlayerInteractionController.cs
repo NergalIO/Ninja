@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using Ninja.Gameplay.InteractionObject;
+using Ninja.Gameplay.Utils;
 using Ninja.Utils;
 
 namespace Ninja.Gameplay.Player
@@ -206,13 +207,38 @@ namespace Ninja.Gameplay.Player
                 return Vector2.right;
             }
 
-            // Получаем позицию курсора в мировых координатах
-            Vector3 mousePosition = playerCamera.ScreenToWorldPoint(new Vector3(screenPosition.x, screenPosition.y, playerCamera.nearClipPlane));
-            mousePosition.z = 0f;
+            // Получаем позицию курсора в мировых координатах на плоскости interactionPoint (для perspective нужен ray-plane, а не nearClipPlane).
+            float planeZ = interactionPoint != null ? interactionPoint.position.z : 0f;
+            if (!TryGetMouseWorldPositionOnPlane(playerCamera, screenPosition, planeZ, out Vector3 mousePosition))
+            {
+                return Vector2.right;
+            }
 
             // Вычисляем направление от игрока к курсору
             Vector2 direction = (mousePosition - interactionPoint.position).normalized;
+
+            // См. аналогичную логику в PlayerController: если камера смотрит на плоскость XY с "обратной" стороны,
+            // то направление визуально будет зеркальным.
+            if (Vector3.Dot(playerCamera.transform.forward, Vector3.forward) < 0f)
+            {
+                direction.y = -direction.y;
+            }
             return direction;
+        }
+
+        private static bool TryGetMouseWorldPositionOnPlane(Camera camera, Vector2 screenPosition, float planeZ, out Vector3 world)
+        {
+            Ray ray = camera.ScreenPointToRay(screenPosition);
+            Plane plane = new Plane(Vector3.forward, new Vector3(0f, 0f, planeZ));
+            if (plane.Raycast(ray, out float enter))
+            {
+                world = ray.GetPoint(enter);
+                world.z = planeZ;
+                return true;
+            }
+
+            world = default;
+            return false;
         }
 
         private Vector2 GetMouseScreenPosition()
@@ -249,36 +275,23 @@ namespace Ninja.Gameplay.Player
         {
             if (!showDebugGizmos) return;
 
-            Gizmos.color = gizmoColor;
-
             Transform point = interactionPoint != null ? interactionPoint : transform;
             Vector2 lookDirection = GetLookDirection();
 
-            // Рисуем линию направления взгляда
-            if (lookDirection.magnitude > 0.1f)
-            {
-                Gizmos.DrawLine(point.position, (Vector2)point.position + lookDirection * raycastDistance);
-            }
-
-            // Рисуем радиус взаимодействия
-            Gizmos.DrawWireSphere(point.position, interactionRange);
-
-            // Рисуем радиус OverlapCircle
-            if (useOverlapCircle)
-            {
-                Gizmos.color = Color.yellow;
-                Gizmos.DrawWireSphere(point.position, overlapRadius);
-            }
-
-            // Рисуем угол взаимодействия
-            if (lookDirection.magnitude > 0.1f)
-            {
-                Gizmos.color = Color.cyan;
-                Vector2 right = Quaternion.Euler(0, 0, interactionAngle) * lookDirection;
-                Vector2 left = Quaternion.Euler(0, 0, -interactionAngle) * lookDirection;
-                Gizmos.DrawLine(point.position, (Vector2)point.position + right * interactionRange);
-                Gizmos.DrawLine(point.position, (Vector2)point.position + left * interactionRange);
-            }
+            // Визуализация FOV вынесена в утилиту
+            Fov2D.DrawInteractionFovGizmos(
+                origin: point,
+                lookDirection: lookDirection,
+                raycastDistance: raycastDistance,
+                interactionRange: interactionRange,
+                interactionHalfAngleDeg: interactionAngle,
+                overlapRadius: overlapRadius,
+                drawOverlapCircle: useOverlapCircle,
+                directionColor: gizmoColor,
+                interactionRangeColor: gizmoColor,
+                overlapCircleColor: Color.yellow,
+                fovColor: Color.cyan
+            );
         }
     }
 }
